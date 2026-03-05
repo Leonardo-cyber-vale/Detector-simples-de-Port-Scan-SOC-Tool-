@@ -1,0 +1,37 @@
+import socket
+from collections import defaultdict
+import time
+
+connection_log = defaultdict(list)
+THRESHOLD = 10  # número de conexões suspeitas
+TIME_WINDOW = 10  # segundos
+
+def monitor_connections():
+    print("Monitorando conexões suspeitas...")
+
+    while True:
+        try:
+            s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            s.bind(("0.0.0.0", 9999))
+            s.listen(5)
+
+            conn, addr = s.accept()
+            ip = addr[0]
+
+            now = time.time()
+            connection_log[ip].append(now)
+
+            # remove conexões antigas
+            connection_log[ip] = [
+                t for t in connection_log[ip] if now - t < TIME_WINDOW
+            ]
+
+            if len(connection_log[ip]) > THRESHOLD:
+                print(f"[ALERTA] Possível port scan detectado: {ip}")
+
+            conn.close()
+
+        except KeyboardInterrupt:
+            break
+
+monitor_connections()
